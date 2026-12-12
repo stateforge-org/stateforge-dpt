@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, TypeAdapter
 
 from stateforge_dpt.database import Database
 from stateforge_dpt.models import (
+    MAX_REQUIRED_RESULT_LENGTH,
     GraphChangeDisposition,
     PortableContextResource,
     PortableCrossRepositoryGraph,
@@ -63,7 +64,9 @@ class UpdateStepOperation(BaseModel):
     repository_alias: str | None = None
     release: str | None = None
     title: str | None = Field(default=None, min_length=1, max_length=240)
-    required_result: str | None = Field(default=None, min_length=1, max_length=4000)
+    required_result: str | None = Field(
+        default=None, min_length=1, max_length=MAX_REQUIRED_RESULT_LENGTH
+    )
     branch_name: str | None = Field(default=None, min_length=1, max_length=240)
     depends_on: list[str] | None = None
 

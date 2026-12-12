@@ -113,6 +113,59 @@ def test_legacy_manifest_without_source_branch_remains_valid() -> None:
     assert len(fingerprint) == 64
 
 
+def test_manifest_accepts_long_required_results() -> None:
+    long_result = "## Description\n\n" + ("Detailed requirement. " * 500) + "\n\n---\n"
+    assert len(long_result) > 4000
+    raw_plan = {
+        "schema_version": 1,
+        "project": {
+            "slug": "stateforge",
+            "name": "StateForge",
+            "release": "MVP",
+            "generated_filename": "STATEFORGE_DPT.md",
+            "revision": 5,
+        },
+        "repositories": [
+            {
+                "alias": "protocol",
+                "github_full_name": "stateforge-org/stateforge-protocol",
+            }
+        ],
+        "steps": [
+            {
+                "step_id": "P0",
+                "repository_alias": "protocol",
+                "release": "MVP",
+                "title": "[TASK][MVP] Build P0",
+                "required_result": long_result,
+                "branch_name": "mvp/build-p0",
+                "sort_order": 0,
+            }
+        ],
+    }
+    canonical = json.dumps(
+        raw_plan,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    )
+    envelope = {
+        "format": "stateforge-dpt-plan",
+        "format_version": 1,
+        "fingerprint": hashlib.sha256(canonical.encode()).hexdigest(),
+        "plan": raw_plan,
+    }
+    content = (
+        f"{MANIFEST_START}\n"
+        f"{json.dumps(envelope, ensure_ascii=False, indent=2, sort_keys=True)}\n"
+        f"{MANIFEST_END}"
+    )
+
+    plan, _fingerprint = parse_manifest(content)
+
+    assert plan.steps[0].required_result == long_result
+
+
 def test_git_plan_can_recreate_and_update_a_project_on_another_machine(
     tmp_path: Path,
 ) -> None:

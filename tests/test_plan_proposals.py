@@ -150,6 +150,41 @@ def test_proposal_requires_exact_human_decision_and_only_updates_working_plan(
         assert retried.json()["status"] == "applied"
 
 
+def test_proposal_accepts_a_long_required_result(tmp_path: Path) -> None:
+    long_result = "## Description\n\n" + ("Detailed requirement. " * 500) + "\n\n---\n"
+    assert len(long_result) > 4000
+    with TestClient(create_app(settings(tmp_path))) as client:
+        project, _repository = create_plan(client)
+        before = client.get(f"/api/projects/{project['project_id']}").json()
+        payload = proposal_payload(
+            project["project_id"],
+            before["project"]["working_plan_version"],
+        )
+        payload["operations"][0]["required_result"] = long_result
+
+        created = client.post(
+            f"/api/projects/{project['project_id']}/plan-proposals",
+            json=payload,
+        )
+        assert created.status_code == 201
+        proposal = created.json()
+        changed = proposal["diff"]["steps"]["changed"]
+        assert changed[0]["after"]["required_result"] == long_result
+
+        applied = client.post(
+            f"/api/plan-proposals/{proposal['proposal_id']}/decision",
+            json={
+                "decision": "apply",
+                "proposal_version": proposal["proposal_version"],
+                "review_digest": proposal["review_digest"],
+                "reason": "The long result is reviewed.",
+            },
+        )
+        assert applied.status_code == 200
+        after = client.get(f"/api/projects/{project['project_id']}").json()
+        assert after["steps"][0]["required_result"] == long_result
+
+
 def test_proposal_becomes_stale_when_the_working_plan_changes(tmp_path: Path) -> None:
     with TestClient(create_app(settings(tmp_path))) as client:
         project, repository = create_plan(client)

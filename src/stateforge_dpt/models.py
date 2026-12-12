@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+MAX_REQUIRED_RESULT_LENGTH = 16_000
+
 
 class ProjectCreate(BaseModel):
     """Project creation request."""
@@ -62,7 +64,7 @@ class StepCreate(BaseModel):
     repository_id: str
     release: str = Field(default="MVP", min_length=1, max_length=40)
     title: str = Field(min_length=1, max_length=240)
-    required_result: str = Field(min_length=1, max_length=4000)
+    required_result: str = Field(min_length=1, max_length=MAX_REQUIRED_RESULT_LENGTH)
     branch_name: str = Field(min_length=1, max_length=240)
     depends_on: list[str] = Field(default_factory=list)
 
@@ -72,7 +74,7 @@ class StepUpdate(BaseModel):
 
     repository_id: str | None = None
     title: str = Field(min_length=1, max_length=240)
-    required_result: str = Field(min_length=1, max_length=4000)
+    required_result: str = Field(min_length=1, max_length=MAX_REQUIRED_RESULT_LENGTH)
     branch_name: str = Field(min_length=1, max_length=240)
     depends_on: list[str] = Field(default_factory=list)
 
@@ -326,7 +328,7 @@ class PortableStep(BaseModel):
     repository_alias: str
     release: str = Field(min_length=1, max_length=40)
     title: str = Field(min_length=1, max_length=240)
-    required_result: str = Field(min_length=1, max_length=4000)
+    required_result: str = Field(min_length=1, max_length=MAX_REQUIRED_RESULT_LENGTH)
     branch_name: str = Field(min_length=1, max_length=240)
     depends_on: list[str] = Field(default_factory=list)
     sort_order: int = Field(ge=0)

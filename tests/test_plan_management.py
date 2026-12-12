@@ -151,3 +151,34 @@ def test_step_update_rejects_a_dependency_cycle(tmp_path: Path) -> None:
 
         assert response.status_code == 409
         assert response.json()["detail"] == "Dependency cycle detected at P0"
+
+
+def test_step_accepts_required_results_longer_than_four_thousand_characters(
+    tmp_path: Path,
+) -> None:
+    long_result = "## Description\n\n" + ("Detailed requirement. " * 500) + "\n\n---\n"
+    assert len(long_result) > 4000
+    with TestClient(create_app(settings(tmp_path))) as client:
+        project, protocol, _provider = create_plan(client)
+        payload = {
+            "step_id": "P0",
+            "repository_id": protocol["repository_id"],
+            "title": "[TASK][MVP] Build P0",
+            "required_result": long_result,
+            "branch_name": "mvp/build-p0",
+            "depends_on": [],
+        }
+        created = client.post(
+            f"/api/projects/{project['project_id']}/steps",
+            json=payload,
+        )
+        assert created.status_code == 201
+        assert created.json()["required_result"] == long_result
+
+        updated_result = long_result + "Additional evidence.\n"
+        updated = client.put(
+            f"/api/projects/{project['project_id']}/steps/P0",
+            json={**payload, "required_result": updated_result},
+        )
+        assert updated.status_code == 200
+        assert updated.json()["required_result"] == updated_result
